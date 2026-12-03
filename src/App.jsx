@@ -25,7 +25,18 @@ function getInitialLanguage() {
   }
 }
 
-function OptionGroup({ label, options, selected, onSelect }) {
+// The plan symbol for a hinged door: the leaf and its swing arc.
+function BrandMark({ className = 'brand-mark' }) {
+  return (
+    <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M4 33h7M29 33h7" className="brand-mark-wall" />
+      <path d="M11 33V9" className="brand-mark-leaf" />
+      <path d="M11 9a24 24 0 0 1 24 24" className="brand-mark-swing" />
+    </svg>
+  )
+}
+
+function OptionGroup({ label, options, selected, onSelect, material }) {
   return (
     <fieldset className="control-group">
       <legend>{label}</legend>
@@ -40,10 +51,11 @@ function OptionGroup({ label, options, selected, onSelect }) {
           >
             <span
               className="swatch"
+              data-material={material}
               style={{ '--swatch-color': option.color }}
               aria-hidden="true"
             />
-            <span>{option.label}</span>
+            <span className="swatch-name">{option.label}</span>
           </button>
         ))}
       </div>
@@ -58,8 +70,10 @@ function RangeControl({ label, value, min, max, step = 1, unit, onChange }) {
   const inputId = `${id}-input`
   const labelId = `${id}-label`
 
+  const fill = `${((value - min) / (max - min)) * 100}%`
+
   return (
-    <div className="range-control">
+    <div className="range-control" style={{ '--fill': fill }}>
       <span className="range-label">
         <label id={labelId} htmlFor={inputId}>
           {label}
@@ -99,6 +113,10 @@ function App() {
     configuration.opening === 'left'
       ? copy.controls.left
       : copy.controls.right
+
+  const stateLabel = configuration.exploded
+    ? copy.summary.exploded
+    : copy.summary.assembled
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -146,9 +164,7 @@ function App() {
 
       <header className="site-header">
         <a className="brand" href="#top" aria-label={copy.brandAria}>
-          <span className="brand-mark" aria-hidden="true">
-            F
-          </span>
+          <BrandMark />
           <span>{copy.brand}</span>
         </a>
         <button
@@ -164,18 +180,14 @@ function App() {
 
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy">
-            <p className="eyebrow">{copy.eyebrow}</p>
-            <h1 id="hero-title">{copy.title}</h1>
+          <h1 id="hero-title">{copy.title}</h1>
+          <div className="hero-aside">
             <p className="hero-description">{copy.description}</p>
-            <p className="trust-line">
-              <span aria-hidden="true" />
-              {copy.trust}
-            </p>
-          </div>
-          <div className="hero-index" aria-hidden="true">
-            <span>01</span>
-            <span>PRODUCT SYSTEM</span>
+            <ul className="hero-facts">
+              {copy.facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -201,19 +213,27 @@ function App() {
                 config={configuration}
                 label={copy.viewerLabel}
                 unavailableLabel={copy.viewerUnavailable}
+                unit={copy.unit}
               />
             </Suspense>
-            <div className="dimension-readout" aria-hidden="true">
-              <span>{configuration.height} cm</span>
-              <span>
-                {configuration.width} cm · {configuration.angle}°
-              </span>
-            </div>
+            <dl className="title-block" aria-hidden="true">
+              <div>
+                <dt>{copy.controls.angle}</dt>
+                <dd>{configuration.angle}°</dd>
+              </div>
+              <div>
+                <dt>{copy.summary.opening}</dt>
+                <dd>{openingLabel}</dd>
+              </div>
+              <div>
+                <dt>{copy.summary.state}</dt>
+                <dd>{stateLabel}</dd>
+              </div>
+            </dl>
           </div>
 
           <aside className="control-panel" aria-labelledby="controls-title">
             <div className="panel-heading">
-              <p className="section-number">02 / CONFIGURE</p>
               <h2 id="controls-title">{copy.controls.title}</h2>
               <p>{copy.controls.description}</p>
             </div>
@@ -221,6 +241,7 @@ function App() {
             <OptionGroup
               label={copy.controls.finish}
               options={copy.finishes}
+              material="wood"
               selected={configuration.finish}
               onSelect={selectFinish}
             />
@@ -228,6 +249,7 @@ function App() {
             <OptionGroup
               label={copy.controls.handle}
               options={copy.handles}
+              material="metal"
               selected={configuration.handle}
               onSelect={selectHandle}
             />
@@ -238,7 +260,7 @@ function App() {
                 value={configuration.width}
                 min={70}
                 max={120}
-                unit="cm"
+                unit={copy.unit}
                 onChange={(value) => updateConfiguration('width', value)}
               />
               <RangeControl
@@ -246,7 +268,7 @@ function App() {
                 value={configuration.height}
                 min={190}
                 max={250}
-                unit="cm"
+                unit={copy.unit}
                 onChange={(value) => updateConfiguration('height', value)}
               />
             </div>
@@ -303,14 +325,14 @@ function App() {
 
         <section className="specification" aria-labelledby="summary-title">
           <div className="summary-heading">
-            <p className="eyebrow">{copy.summary.eyebrow}</p>
             <h2 id="summary-title">{copy.summary.title}</h2>
+            <p>{copy.summary.lead}</p>
           </div>
           <dl className="spec-grid" aria-live="polite">
             <div>
               <dt>{copy.summary.dimension}</dt>
               <dd>
-                {configuration.width} × {configuration.height} cm
+                {configuration.width} × {configuration.height} {copy.unit}
               </dd>
             </div>
             <div>
@@ -331,11 +353,7 @@ function App() {
             </div>
             <div>
               <dt>{copy.summary.state}</dt>
-              <dd>
-                {configuration.exploded
-                  ? copy.summary.exploded
-                  : copy.summary.assembled}
-              </dd>
+              <dd>{stateLabel}</dd>
             </div>
           </dl>
           <p className="summary-note">{copy.summary.note}</p>
@@ -343,11 +361,11 @@ function App() {
       </main>
 
       <footer>
-        <span className="brand-mark footer-mark" aria-hidden="true">
-          F
-        </span>
+        <BrandMark className="brand-mark footer-mark" />
         <p>{copy.footer}</p>
-        <span>© {new Date().getFullYear()} FORM CONCEPT</span>
+        <span>
+          © {new Date().getFullYear()} {copy.copyright}
+        </span>
       </footer>
     </>
   )

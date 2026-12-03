@@ -14,12 +14,14 @@ FORM explores how lightweight 3D visualization can improve early manufacturing a
 - Three.js and WebGL
 - Vite 8
 - Modern CSS
+- Self-hosted Almarai (Fontsource)
 - ESLint 10
 
 ## Key Features
 
 - Procedural Three.js door model with no external 3D assets
 - Interactive dimensions, finishes, hardware, hinge direction, and opening angle
+- Dimension lines drawn like a technical drawing and projected onto the 3D model as it moves
 - Exploded component view and accessible live specification summary
 - Complete Arabic/English RTL/LTR interface
 - Responsive mouse, touch, keyboard, and form controls

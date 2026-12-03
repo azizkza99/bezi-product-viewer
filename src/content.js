@@ -9,17 +9,17 @@ export const content = {
     brandAria: 'العودة إلى بداية FORM',
     language: 'English',
     languageLabel: 'Switch to English',
-    eyebrow: 'تصوّر هندسي تفاعلي · داخل المتصفح',
     title: 'حوّل مواصفات الباب إلى قرار بصري.',
     description:
       'نموذج Frontend يربط بين المقاس والخامة واتجاه الفتح وشكل الإكسسوارات. صُمم لتوضيح كيف يمكن دعم محادثات التصنيع والمبيعات قبل بناء نظام عروض أسعار أو طلبات حقيقي.',
-    trust: 'نموذج إجرائي · لا أسعار · لا طلبات · لا إرسال بيانات',
+    facts: ['نموذج إجرائي يُبنى داخل المتصفح', 'بلا أسعار أو طلبات', 'لا تُرسل أي بيانات'],
+    unit: 'سم',
     viewerLabel: 'عارض الباب ثلاثي الأبعاد',
-    viewerHint: 'اسحب للدوران · حرّك العجلة للتقريب',
+    viewerHint: 'اسحب للتدوير، واستخدم العجلة للتقريب',
     viewerLoading: 'يتم تجهيز النموذج ثلاثي الأبعاد…',
     viewerUnavailable:
       'تعذّر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز. ما زال بإمكانك تعديل المواصفات وقراءتها أدناه.',
-    sample: 'SAMPLE CONFIGURATION',
+    sample: 'عينة توضيحية',
     controls: {
       title: 'مواصفات العرض',
       description: 'كل تغيير يظهر فورًا على النموذج ويبقى داخل المتصفح.',
@@ -45,7 +45,7 @@ export const content = {
       { id: 'steel', label: 'فولاذي', color: '#aeb4ba' },
     ],
     summary: {
-      eyebrow: 'ورقة مواصفة فورية',
+      lead: 'ورقة مواصفة تتحدّث مع كل تعديل على النموذج.',
       title: 'النسخة المعروضة',
       dimension: 'المقاس الاسمي',
       finish: 'السطح',
@@ -56,6 +56,7 @@ export const content = {
       assembled: 'مجمّع',
       note: 'هذه القيم نموذجية للعرض وليست رسومات تصنيع أو عرض سعر معتمدًا.',
     },
+    copyright: 'مفهوم FORM',
     footer:
       'تصوّر يربط الهندسة الصناعية بتجربة المنتج الرقمية. WebGL يعمل محليًا داخل المتصفح.',
   },
@@ -69,17 +70,17 @@ export const content = {
     brandAria: 'Return to the start of FORM',
     language: 'العربية',
     languageLabel: 'التبديل إلى العربية',
-    eyebrow: 'Interactive engineering concept · Browser-based',
     title: 'Turn door specifications into a visual decision.',
     description:
       'A frontend model connecting dimensions, finish, opening direction, and hardware. It demonstrates how manufacturing and sales conversations could be supported before a real quotation or order system is built.',
-    trust: 'Procedural model · No pricing · No orders · No data submission',
+    facts: ['Procedural model built in the browser', 'No pricing or orders', 'No data leaves the page'],
+    unit: 'cm',
     viewerLabel: 'Interactive 3D door viewer',
-    viewerHint: 'Drag to orbit · Scroll to zoom',
+    viewerHint: 'Drag to orbit, scroll to zoom',
     viewerLoading: 'Preparing the 3D model…',
     viewerUnavailable:
       'The 3D view is unavailable on this device. You can still configure and review the specifications below.',
-    sample: 'SAMPLE CONFIGURATION',
+    sample: 'Sample configuration',
     controls: {
       title: 'Viewer specifications',
       description: 'Every change updates the model instantly and stays in your browser.',
@@ -105,7 +106,7 @@ export const content = {
       { id: 'steel', label: 'Steel', color: '#aeb4ba' },
     ],
     summary: {
-      eyebrow: 'Instant specification sheet',
+      lead: 'A specification sheet that updates with every change to the model.',
       title: 'Displayed configuration',
       dimension: 'Nominal size',
       finish: 'Surface',
@@ -116,6 +117,7 @@ export const content = {
       assembled: 'Assembled',
       note: 'These values are illustrative and are not manufacturing drawings or an approved quotation.',
     },
+    copyright: 'FORM concept',
     footer:
       'A concept connecting industrial engineering with digital product experience. WebGL runs locally in the browser.',
   },
