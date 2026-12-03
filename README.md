@@ -2,6 +2,8 @@
 
 An Arabic-first, bilingual 3D door configurator that connects industrial product specifications with an interactive browser experience.
 
+**Live demo:** [bezi-product-viewer.vercel.app](https://bezi-product-viewer.vercel.app/)
+
 ## Overview
 
 FORM explores how lightweight 3D visualization can improve early manufacturing and sales conversations before a production quotation, CAD approval, product-information system, or order-management workflow is implemented.
@@ -12,12 +14,14 @@ FORM explores how lightweight 3D visualization can improve early manufacturing a
 - Three.js and WebGL
 - Vite 8
 - Modern CSS
+- Self-hosted Almarai (Fontsource)
 - ESLint 10
 
 ## Key Features
 
 - Procedural Three.js door model with no external 3D assets
 - Interactive dimensions, finishes, hardware, hinge direction, and opening angle
+- Dimension lines drawn like a technical drawing and projected onto the 3D model as it moves
 - Exploded component view and accessible live specification summary
 - Complete Arabic/English RTL/LTR interface
 - Responsive mouse, touch, keyboard, and form controls
@@ -45,7 +49,7 @@ npm run dev
 
 ```bash
 npm run check
-npm audit --audit-level=high
+npm audit
 ```
 
 ## Scope

@@ -22,15 +22,135 @@ function supportsWebGL() {
   }
 }
 
+const FRAME_POST = 0.085
+const TICK = 6
+const LABEL_OFFSET = 18
+
+function prefersReducedMotion() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+// World-space geometry of the two drawn dimensions. The height dimension sits
+// on the hinge side so the opening leaf never crosses it.
+function dimensionGeometry(config) {
+  const w = config.width / 100
+  const h = config.height / 100
+  const gap = config.exploded ? 0.18 : 0
+  const outerX = w / 2 + FRAME_POST + gap
+  const top = h + FRAME_POST + gap
+  const side = config.opening === 'left' ? -1 : 1
+  const widthY = top + 0.24
+  const heightX = side * (outerX + 0.26)
+
+  return {
+    centre: [0, h / 2, 0],
+    width: {
+      a: [-w / 2, widthY, 0],
+      b: [w / 2, widthY, 0],
+      extA: [[-w / 2, top + 0.04, 0], [-w / 2, widthY + 0.06, 0]],
+      extB: [[w / 2, top + 0.04, 0], [w / 2, widthY + 0.06, 0]],
+    },
+    height: {
+      a: [heightX, 0, 0],
+      b: [heightX, h, 0],
+      extA: [[side * (outerX + 0.04), 0, 0], [heightX + side * 0.06, 0, 0]],
+      extB: [[side * (outerX + 0.04), h, 0], [heightX + side * 0.06, h, 0]],
+    },
+  }
+}
+
+const projected = new THREE.Vector3()
+
+function toScreen(point, camera, size) {
+  projected.set(point[0], point[1], point[2]).project(camera)
+  return [((projected.x + 1) / 2) * size.width, ((1 - projected.y) / 2) * size.height]
+}
+
+function setLine(element, a, b) {
+  element.setAttribute('x1', a[0].toFixed(1))
+  element.setAttribute('y1', a[1].toFixed(1))
+  element.setAttribute('x2', b[0].toFixed(1))
+  element.setAttribute('y2', b[1].toFixed(1))
+}
+
+function drawDimension(group, spec, centre, camera, size) {
+  const a = toScreen(spec.a, camera, size)
+  const b = toScreen(spec.b, camera, size)
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const length = Math.hypot(dx, dy) || 1
+  const ux = dx / length
+  const uy = dy / length
+
+  setLine(group.line, a, b)
+  setLine(group.extA, toScreen(spec.extA[0], camera, size), toScreen(spec.extA[1], camera, size))
+  setLine(group.extB, toScreen(spec.extB[0], camera, size), toScreen(spec.extB[1], camera, size))
+
+  // Architectural ticks: short strokes at 45 degrees to the dimension line.
+  const tx = (ux - uy) * TICK * Math.SQRT1_2
+  const ty = (ux + uy) * TICK * Math.SQRT1_2
+  setLine(group.tickA, [a[0] - tx, a[1] - ty], [a[0] + tx, a[1] + ty])
+  setLine(group.tickB, [b[0] - tx, b[1] - ty], [b[0] + tx, b[1] + ty])
+
+  // Place the label on the side of the line facing away from the door.
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  let nx = -uy
+  let ny = ux
+  if ((mid[0] - centre[0]) * nx + (mid[1] - centre[1]) * ny < 0) {
+    nx = -nx
+    ny = -ny
+  }
+  group.label.setAttribute('x', (mid[0] + nx * LABEL_OFFSET).toFixed(1))
+  group.label.setAttribute('y', (mid[1] + ny * LABEL_OFFSET).toFixed(1))
+}
+
+function flashDimension(svg, name) {
+  const group = svg?.querySelector(`[data-dim="${name}"]`)
+  if (!group || prefersReducedMotion()) return
+  group.animate([{ color: 'var(--brass)' }, { color: 'var(--ink)' }], {
+    duration: 900,
+    easing: 'ease-out',
+  })
+}
+
+function collectParts(svg, name) {
+  const group = svg.querySelector(`[data-dim="${name}"]`)
+  const part = (key) => group.querySelector(`[data-part="${key}"]`)
+  return {
+    group,
+    line: part('line'),
+    extA: part('ext-a'),
+    extB: part('ext-b'),
+    tickA: part('tick-a'),
+    tickB: part('tick-b'),
+    label: part('label'),
+  }
+}
+
+function DimensionGroup({ name, label }) {
+  return (
+    <g data-dim={name} className="dimension">
+      <line data-part="ext-a" className="dimension-extension" pathLength="1" />
+      <line data-part="ext-b" className="dimension-extension" pathLength="1" />
+      <line data-part="line" className="dimension-line" pathLength="1" />
+      <line data-part="tick-a" className="dimension-tick" pathLength="1" />
+      <line data-part="tick-b" className="dimension-tick" pathLength="1" />
+      <text data-part="label" className="dimension-label">
+        {label}
+      </text>
+    </g>
+  )
+}
+
 function createDoorModel(config) {
   const root = new THREE.Group()
   const width = config.width / 100
   const height = config.height / 100
-  const framePost = 0.085
+  const framePost = FRAME_POST
   const frameDepth = 0.2
   const explodedDistance = config.exploded ? 0.18 : 0
   const frameMaterial = new THREE.MeshStandardMaterial({
-    color: '#16191d',
+    color: '#2b2e2c',
     roughness: 0.58,
     metalness: 0.22,
   })
@@ -149,8 +269,10 @@ function createDoorModel(config) {
   return root
 }
 
-export default function ProductViewer({ config, label, unavailableLabel }) {
+export default function ProductViewer({ config, label, unavailableLabel, unit }) {
   const mountRef = useRef(null)
+  const overlayRef = useRef(null)
+  const configRef = useRef(config)
   const runtimeRef = useRef(null)
   const [isUnavailable, setIsUnavailable] = useState(false)
 
@@ -167,7 +289,7 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100)
-    camera.position.set(3.8, 2.6, 4.8)
+    camera.position.set(3.3, 2.3, 4.2)
 
     let renderer
     try {
@@ -188,7 +310,7 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.12
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     mount.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -199,24 +321,22 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
     controls.maxDistance = 7.5
     controls.maxPolarAngle = Math.PI * 0.52
 
-    const hemisphere = new THREE.HemisphereLight('#dce8ff', '#21180f', 2.2)
+    const hemisphere = new THREE.HemisphereLight('#ffffff', '#b7b2a6', 2.3)
     scene.add(hemisphere)
 
-    const keyLight = new THREE.DirectionalLight('#fff4df', 4.8)
+    const keyLight = new THREE.DirectionalLight('#fff6e8', 4.2)
     keyLight.position.set(3.5, 5.5, 4)
     keyLight.castShadow = true
-    keyLight.shadow.mapSize.set(512, 512)
+    keyLight.shadow.mapSize.set(1024, 1024)
+    keyLight.shadow.radius = 4
     scene.add(keyLight)
 
-    const rimLight = new THREE.DirectionalLight('#7da7ff', 2.1)
+    const rimLight = new THREE.DirectionalLight('#dfe6f0', 1.3)
     rimLight.position.set(-4, 3, -3)
     scene.add(rimLight)
 
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      color: '#101318',
-      roughness: 0.8,
-      metalness: 0.12,
-    })
+    // Only the shadow is drawn, so the door stands on the drafting sheet.
+    const floorMaterial = new THREE.ShadowMaterial({ opacity: 0.16 })
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(4.5, 64),
       floorMaterial,
@@ -230,9 +350,17 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
     scene.add(modelRoot)
     runtimeRef.current = { modelRoot }
 
+    const size = { width: 1, height: 1 }
+    const overlay = overlayRef.current
+    const dimensions = overlay
+      ? { width: collectParts(overlay, 'width'), height: collectParts(overlay, 'height') }
+      : null
+
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1)
       const height = Math.max(mount.clientHeight, 1)
+      size.width = width
+      size.height = height
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
@@ -247,6 +375,12 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
     const renderFrame = () => {
       controls.update()
       renderer.render(scene, camera)
+      if (dimensions) {
+        const geometry = dimensionGeometry(configRef.current)
+        const centre = toScreen(geometry.centre, camera, size)
+        drawDimension(dimensions.width, geometry.width, centre, camera, size)
+        drawDimension(dimensions.height, geometry.height, centre, camera, size)
+      }
     }
     renderer.setAnimationLoop(renderFrame)
 
@@ -280,6 +414,7 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
   }, [])
 
   useEffect(() => {
+    configRef.current = config
     const runtime = runtimeRef.current
     if (!runtime) return
 
@@ -289,6 +424,15 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
     }
     runtime.modelRoot.add(createDoorModel(config))
   }, [config])
+
+  // A changed measurement briefly turns brass so the eye finds it.
+  const lastSize = useRef({ width: config.width, height: config.height })
+  useEffect(() => {
+    const last = lastSize.current
+    if (last.width !== config.width) flashDimension(overlayRef.current, 'width')
+    if (last.height !== config.height) flashDimension(overlayRef.current, 'height')
+    lastSize.current = { width: config.width, height: config.height }
+  }, [config.width, config.height])
 
   if (isUnavailable) {
     return (
@@ -300,11 +444,17 @@ export default function ProductViewer({ config, label, unavailableLabel }) {
   }
 
   return (
-    <div
-      ref={mountRef}
-      className="viewer-canvas"
-      role="img"
-      aria-label={label}
-    />
+    <div className="viewer-stage">
+      <div
+        ref={mountRef}
+        className="viewer-canvas"
+        role="img"
+        aria-label={label}
+      />
+      <svg ref={overlayRef} className="dimension-overlay" aria-hidden="true">
+        <DimensionGroup name="width" label={`${config.width} ${unit}`} />
+        <DimensionGroup name="height" label={`${config.height} ${unit}`} />
+      </svg>
+    </div>
   )
 }
