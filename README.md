@@ -2,6 +2,8 @@
 
 An Arabic-first, bilingual 3D door configurator that connects industrial product specifications with an interactive browser experience.
 
+**Live demo:** [bezi-product-viewer.vercel.app](https://bezi-product-viewer.vercel.app/)
+
 ## Overview
 
 FORM explores how lightweight 3D visualization can improve early manufacturing and sales conversations before a production quotation, CAD approval, product-information system, or order-management workflow is implemented.
@@ -45,7 +47,7 @@ npm run dev
 
 ```bash
 npm run check
-npm audit --audit-level=high
+npm audit
 ```
 
 ## Scope

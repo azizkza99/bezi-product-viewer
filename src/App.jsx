@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import { content } from './content'
 
 const ProductViewer = lazy(() => import('./ProductViewer'))
@@ -52,23 +52,34 @@ function OptionGroup({ label, options, selected, onSelect }) {
 }
 
 function RangeControl({ label, value, min, max, step = 1, unit, onChange }) {
+  // <output> is a labelable element, so a wrapping <label> would name the
+  // output instead of the slider. Link the label and slider explicitly.
+  const id = useId()
+  const inputId = `${id}-input`
+  const labelId = `${id}-label`
+
   return (
-    <label className="range-control">
+    <div className="range-control">
       <span className="range-label">
-        <span>{label}</span>
-        <output>
+        <label id={labelId} htmlFor={inputId}>
+          {label}
+        </label>
+        <output htmlFor={inputId} aria-hidden="true">
           {value} {unit}
         </output>
       </span>
       <input
+        id={inputId}
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
+        aria-labelledby={labelId}
+        aria-valuetext={`${value} ${unit}`}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-    </label>
+    </div>
   )
 }
 
