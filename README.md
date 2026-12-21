@@ -1,6 +1,8 @@
-# FORM — 3D Product Viewer
+# FORM — Interactive 3D Door Configurator
 
 An Arabic-first, bilingual 3D door configurator that connects industrial product specifications with an interactive browser experience.
+
+**Live demo:** [bezi-product-viewer.vercel.app](https://bezi-product-viewer.vercel.app/)
 
 ## Overview
 
